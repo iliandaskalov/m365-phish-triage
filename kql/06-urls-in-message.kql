@@ -1,0 +1,10 @@
+// Every URL inside the messages from a sender, joined to any clicks on them.
+let lookback = 14d;
+let sender = "sender@example.net";
+EmailEvents
+| where Timestamp > ago(lookback)
+| where SenderFromAddress =~ sender
+| project NetworkMessageId, RecipientEmailAddress, Subject
+| join kind=inner (EmailUrlInfo | where Timestamp > ago(lookback) | project NetworkMessageId, Url, UrlDomain) on NetworkMessageId
+| join kind=leftouter (UrlClickEvents | where Timestamp > ago(lookback) | project NetworkMessageId, Url, ClickedBy = AccountUpn, ActionType, ClickTime = Timestamp) on NetworkMessageId, Url
+| project RecipientEmailAddress, Subject, UrlDomain, Url, ClickedBy, ActionType, ClickTime

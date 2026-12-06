@@ -1,0 +1,16 @@
+// What happened to every message from a sender (or sending domain).
+// Use this first. A SIEM's "Delivered" is not final: LatestDeliveryAction/Location
+// reflect later actions such as zero-hour auto purge and quarantine.
+let lookback = 14d;
+let sender = "sender@example.net";        // or set senderDomain and swap the where line
+let senderDomain = "example.net";
+EmailEvents
+| where Timestamp > ago(lookback)
+| where SenderFromAddress =~ sender or SenderMailFromAddress =~ sender
+// | where SenderFromDomain =~ senderDomain or SenderMailFromDomain =~ senderDomain
+| extend Auth = parse_json(AuthenticationDetails)
+| project Timestamp, RecipientEmailAddress, Subject, SenderFromAddress, SenderMailFromAddress,
+          SenderIPv4, SPF = tostring(Auth.SPF), DKIM = tostring(Auth.DKIM), DMARC = tostring(Auth.DMARC),
+          ThreatTypes, DetectionMethods, DeliveryAction, LatestDeliveryAction, LatestDeliveryLocation,
+          NetworkMessageId
+| order by Timestamp desc

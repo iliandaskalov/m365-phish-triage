@@ -1,0 +1,10 @@
+// Every Safe Links click on a domain, tenant wide.
+// ClickAllowed with IsClickedThrough 0 does NOT mean blocked. It means no warning
+// page stood between the user and the site, so the user reached it.
+let lookback = 30d;
+let badDomain = "phish-example.online";
+UrlClickEvents
+| where Timestamp > ago(lookback)
+| where Url has badDomain
+| project Timestamp, AccountUpn, ActionType, IsClickedThrough, IPAddress, Workload, Url, NetworkMessageId
+| order by Timestamp desc

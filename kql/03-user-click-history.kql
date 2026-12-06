@@ -1,0 +1,10 @@
+// What one user clicked recently, grouped by domain. Quick way to rule a person
+// in or out (for example a delegate who has FullAccess on a mailbox that got the phish).
+let lookback = 14d;
+let user = "user@contoso.com";
+UrlClickEvents
+| where Timestamp > ago(lookback)
+| where AccountUpn =~ user
+| extend Domain = tostring(parse_url(Url).Host)
+| summarize Clicks = count(), First = min(Timestamp), Last = max(Timestamp), Actions = make_set(ActionType) by Domain
+| order by Clicks desc

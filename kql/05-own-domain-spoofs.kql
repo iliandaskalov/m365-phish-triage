@@ -1,0 +1,13 @@
+// Inbound mail that claims to be from your own domains but fails DMARC.
+// Shows which spoof sources to block and whether your DMARC policy is doing its job.
+let lookback = 7d;
+let ownDomains = dynamic(["contoso.com", "fabrikam.com"]);
+EmailEvents
+| where Timestamp > ago(lookback)
+| where EmailDirection == "Inbound"
+| where SenderFromDomain in~ (ownDomains)
+| extend DMARC = tostring(parse_json(AuthenticationDetails).DMARC)
+| where DMARC !in~ ("pass", "bestguesspass")
+| summarize Messages = count(), Recipients = dcount(RecipientEmailAddress),
+            Outcomes = make_set(LatestDeliveryAction) by SenderFromAddress, SenderIPv4, DMARC
+| order by Messages desc

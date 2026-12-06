@@ -1,0 +1,12 @@
+// Find the rest of a campaign: everyone who got mail from the same sending IPs
+// or with the same subject, and where each copy ended up.
+let lookback = 7d;
+let ips = dynamic(["203.0.113.10", "198.51.100.25"]);
+let subjectHint = "Actions Required";
+EmailEvents
+| where Timestamp > ago(lookback)
+| where SenderIPv4 in (ips) or Subject has subjectHint
+| summarize Messages = count(), Recipients = make_set(RecipientEmailAddress, 50),
+            Outcomes = make_set(strcat(LatestDeliveryAction, " / ", LatestDeliveryLocation))
+            by SenderFromAddress, SenderIPv4, Subject
+| order by Messages desc
